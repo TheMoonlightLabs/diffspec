@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DiffSpec — Git Diff Behavioral Contract & Risk Scanner</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; background: #0d1117; color: #e6edf3; }
+    h1 { margin-bottom: 0.25rem; }
+    .sub { color: #8b949e; margin-bottom: 1.5rem; }
+    textarea { width: 100%; height: 220px; background: #161b22; color: #e6edf3; border: 1px solid #30363d; border-radius: 6px; padding: 0.75rem; font-family: ui-monospace, monospace; font-size: 13px; }
+    .controls { display: flex; gap: 0.5rem; margin: 0.75rem 0 1.25rem; flex-wrap: wrap; }
+    button { background: #238636; color: #fff; border: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button.secondary { background: #21262d; border: 1px solid #30363d; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+    .low { background: #1f6feb33; color: #58a6ff; }
+    .medium { background: #d2992233; color: #e3b341; }
+    .high, .critical { background: #f8514933; color: #ff7b72; }
+    pre { background: #0d1117; padding: 0.75rem; border-radius: 6px; overflow-x: auto; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>DiffSpec</h1>
+  <p class="sub">Parse git diffs &amp; PRs into behavioral contracts, security hotspots, and bounded risk scores. Zero-dependency ESM.</p>
+
+  <div class="controls">
+    <button id="runBtn">Analyze Diff</button>
+    <button class="secondary" id="presetClean">Preset: Clean Refactor</button>
+    <button class="secondary" id="presetRisky">Preset: Auth &amp; Eval Risk</button>
+  </div>
+
+  <textarea id="diffInput" placeholder="Paste a unified git diff here..."></textarea>
+  <div id="output" style="margin-top: 1.25rem;"></div>
+
+  <script type="module">
+    import { analyzeDiff } from 'https://raw.githubusercontent.com/TheMoonlightLabs/diffspec/master/src/analyzer.mjs';
+
+    const CLEAN = `diff --git a/src/math.mjs b/src/math.mjs
+--- a/src/math.mjs
++++ b/src/math.mjs
+@@ -1,3 +1,6 @@
+ export function add(a, b) {
+   return a + b;
+ }
++export function multiply(a, b) {
++  return a * b;
++}`;
+
+    const RISKY = `diff --git a/src/auth.mjs b/src/auth.mjs
+--- a/src/auth.mjs
++++ b/src/auth.mjs
+@@ -1,4 +1,7 @@
+-export function verifyToken(token) {
+-  return Boolean(token);
+-}
++const TLS_OPTS = { rejectUnauthorized: false };
++export function runUserCode(input) {
++  try {
++    return eval(input);
++  } catch (e) {}
++}`;
+
+    const diffInput = document.getElementById('diffInput');
+    const output = document.getElementById('output');
+    diffInput.value = RISKY;
+
+    function render() {
+      try {
+        const res = analyzeDiff(diffInput.value);
+        output.innerHTML = `
+          <div class="card">
+            <strong>Risk Score: ${res.risk_score}/100</strong>
+            <span class="badge ${res.risk_level}">${res.risk_level}</span>
+            <p>Files: ${res.stats.files_changed} | +${res.stats.insertions} -${res.stats.deletions} | Hunks: ${res.stats.hunks}</p>
+          </div>
+          <div class="card">
+            <strong>Hotspots (${res.hotspots.length})</strong>
+            <pre>${JSON.stringify(res.hotspots, null, 2)}</pre>
+          </div>
+          <div class="card">
+            <strong>Behavioral Contracts (${res.contracts.length})</strong>
+            <pre>${JSON.stringify(res.contracts, null, 2)}</pre>
+          </div>`;
+      } catch (err) {
+        output.innerHTML = `<div class="card"><span class="badge critical">Error</span> ${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('runBtn').onclick = render;
+    document.getElementById('presetClean').onclick = () => { diffInput.value = CLEAN; render(); };
+    document.getElementById('presetRisky').onclick = () => { diffInput.value = RISKY; render(); };
+    render();
+  </script>
+</body>
+</html>
