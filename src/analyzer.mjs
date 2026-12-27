@@ -31,7 +31,7 @@ const HOTSPOT_RULES = [
     category: 'security',
     severity: 'high',
     weight: 18,
-    pattern: /(SELECT|INSERT|UPDATE|DELETE)\s+.*\$\{.*\}|["'`]\s*\+\s*\w+\s*\+\s*["'`]/i,
+    pattern: /\b(?:SELECT|INSERT|UPDATE|DELETE)\s+[^$\r\n]*\$\{[^}\r\n]*\}|["'`]\s*\+\s*\w+\s*\+\s*["'`]/i,
     reason: 'Potential SQL/query string interpolation instead of parameterized binding.'
   },
   {
@@ -45,7 +45,7 @@ const HOTSPOT_RULES = [
     category: 'error_handling',
     severity: 'medium',
     weight: 10,
-    pattern: /catch\s*(\([^)]*\))?\s*\{\s*\}/,
+    pattern: /catch(?:\s*\([^)]*\))?\s*\{\s*\}/,
     reason: 'Empty catch block silently swallows errors.'
   },
   {
@@ -80,6 +80,13 @@ export function analyzeDiff(diffText, options = {}) {
   const trimmed = diffText.trim();
   if (!trimmed) {
     throw new DiffSpecError('`diff` cannot be empty.', 400, 'EMPTY_DIFF');
+  }
+  if (diffText.length > MAX_DIFF_BYTES) {
+    throw new DiffSpecError(
+      `Diff exceeds maximum allowed size of ${MAX_DIFF_BYTES} bytes.`,
+      413,
+      'DIFF_TOO_LARGE'
+    );
   }
   const byteLength = new TextEncoder().encode(diffText).length;
   if (byteLength > MAX_DIFF_BYTES) {
