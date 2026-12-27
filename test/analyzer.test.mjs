@@ -46,8 +46,8 @@ test('analyzeDiff: clean refactor has low risk and extracts added contract', () 
 
 test('analyzeDiff: detects security hotspots, empty catch, and removed contract', () => {
   const res = analyzeDiff(RISKY_DIFF);
-  assert.ok(res.risk_score >= 40, `expected >= 40, got ${res.risk_score}`);
-  assert.equal(res.risk_level, 'high');
+  assert.ok(res.risk_score >= 70, `expected >= 70, got ${res.risk_score}`);
+  assert.equal(res.risk_level, 'critical');
   assert.ok(res.hotspots.some((h) => h.category === 'security'));
   assert.ok(res.hotspots.some((h) => h.category === 'error_handling'));
   assert.ok(res.hotspots.some((h) => h.category === 'breaking_api'));
