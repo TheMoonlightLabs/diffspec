@@ -34,7 +34,7 @@
   <div id="output" style="margin-top: 1.25rem;"></div>
 
   <script type="module">
-    import { analyzeDiff } from 'https://raw.githubusercontent.com/TheMoonlightLabs/diffspec/master/src/analyzer.mjs';
+    import { analyzeDiff } from './analyzer.mjs';
 
     const CLEAN = `diff --git a/src/math.mjs b/src/math.mjs
 --- a/src/math.mjs
@@ -66,24 +66,46 @@
     diffInput.value = RISKY;
 
     function render() {
+      output.replaceChildren();
       try {
         const res = analyzeDiff(diffInput.value);
-        output.innerHTML = `
-          <div class="card">
-            <strong>Risk Score: ${res.risk_score}/100</strong>
-            <span class="badge ${res.risk_level}">${res.risk_level}</span>
-            <p>Files: ${res.stats.files_changed} | +${res.stats.insertions} -${res.stats.deletions} | Hunks: ${res.stats.hunks}</p>
-          </div>
-          <div class="card">
-            <strong>Hotspots (${res.hotspots.length})</strong>
-            <pre>${JSON.stringify(res.hotspots, null, 2)}</pre>
-          </div>
-          <div class="card">
-            <strong>Behavioral Contracts (${res.contracts.length})</strong>
-            <pre>${JSON.stringify(res.contracts, null, 2)}</pre>
-          </div>`;
+        const summary = document.createElement('div');
+        summary.className = 'card';
+        const strong = document.createElement('strong');
+        strong.textContent = `Risk Score: ${res.risk_score}/100 `;
+        const badge = document.createElement('span');
+        badge.className = `badge ${res.risk_level}`;
+        badge.textContent = res.risk_level;
+        const stats = document.createElement('p');
+        stats.textContent = `Files: ${res.stats.files_changed} | +${res.stats.insertions} -${res.stats.deletions} | Hunks: ${res.stats.hunks}`;
+        summary.append(strong, badge, stats);
+
+        const hsCard = document.createElement('div');
+        hsCard.className = 'card';
+        const hsTitle = document.createElement('strong');
+        hsTitle.textContent = `Hotspots (${res.hotspots.length})`;
+        const hsPre = document.createElement('pre');
+        hsPre.textContent = JSON.stringify(res.hotspots, null, 2);
+        hsCard.append(hsTitle, hsPre);
+
+        const ctCard = document.createElement('div');
+        ctCard.className = 'card';
+        const ctTitle = document.createElement('strong');
+        ctTitle.textContent = `Behavioral Contracts (${res.contracts.length})`;
+        const ctPre = document.createElement('pre');
+        ctPre.textContent = JSON.stringify(res.contracts, null, 2);
+        ctCard.append(ctTitle, ctPre);
+
+        output.append(summary, hsCard, ctCard);
       } catch (err) {
-        output.innerHTML = `<div class="card"><span class="badge critical">Error</span> ${err.message}</div>`;
+        const errCard = document.createElement('div');
+        errCard.className = 'card';
+        const badge = document.createElement('span');
+        badge.className = 'badge critical';
+        badge.textContent = 'Error';
+        const msg = document.createTextNode(' ' + err.message);
+        errCard.append(badge, msg);
+        output.append(errCard);
       }
     }
 
