@@ -74,9 +74,24 @@ export default {
     }
 
     if (request.method === 'POST' && url.pathname === '/v1/analyze') {
+      const contentLength = Number(request.headers.get('content-length') || 0);
+      if (contentLength > 600 * 1024) {
+        return jsonResponse({ error: 'Payload exceeds 600 KiB limit', code: 'PAYLOAD_TOO_LARGE' }, 413);
+      }
+
+      let rawText;
+      try {
+        rawText = await request.text();
+      } catch {
+        return jsonResponse({ error: 'Failed to read request body', code: 'INVALID_BODY' }, 400);
+      }
+      if (rawText.length > 600 * 1024) {
+        return jsonResponse({ error: 'Payload exceeds 600 KiB limit', code: 'PAYLOAD_TOO_LARGE' }, 413);
+      }
+
       let body;
       try {
-        body = await request.json();
+        body = JSON.parse(rawText);
       } catch {
         return jsonResponse({ error: 'Invalid JSON body', code: 'INVALID_JSON' }, 400);
       }
